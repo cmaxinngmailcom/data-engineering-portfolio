@@ -1,0 +1,30 @@
+# Data Engineering Portfolio
+
+# Private AI context and business planning
+/AI_Business_Brain/
+
+# Raw datasets
+/01_projects/community-business-intelligence-platform/data/raw/*.csv
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Application logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
