@@ -29,7 +29,6 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 
 from sqlserver_to_s3.config import load_config
-from sqlserver_to_s3.spark_session import create_spark_session
 
 
 # ============================================================
@@ -44,120 +43,125 @@ CONFIG_FILE = (
 
 
 # ============================================================
-# HELPER FUNCTION
-# ============================================================
-
-def get_spark():
-
-    cfg = load_config(CONFIG_FILE)
-
-    return create_spark_session(
-        app_name=cfg["spark"]["app_name"],
-        master=cfg["spark"]["master"],
-        jdbc_driver=cfg["spark"]["jdbc_driver"],
-    )
-
-
-# ============================================================
 # TEST: CREATE SPARK SESSION
 # ============================================================
 
-def test_create_spark_session():
-
-    spark = get_spark()
+def test_create_spark_session(
+    spark: SparkSession,
+) -> None:
 
     assert isinstance(spark, SparkSession)
-
-    spark.stop()
 
 
 # ============================================================
 # TEST: APPLICATION NAME
 # ============================================================
 
-def test_spark_app_name():
+def test_spark_app_name(
+    spark: SparkSession,
+) -> None:
 
-    cfg = load_config(CONFIG_FILE)
-
-    spark = get_spark()
-
-    assert spark.sparkContext.appName == cfg["spark"]["app_name"]
-
-    spark.stop()
+    assert spark.sparkContext.appName == "pytest-spark-session"
 
 
 # ============================================================
 # TEST: SPARK MASTER
 # ============================================================
 
-def test_spark_master():
+def test_spark_master(
+    spark: SparkSession,
+) -> None:
 
-    spark = get_spark()
+    cfg = load_config(CONFIG_FILE)
 
-    assert "local" in spark.sparkContext.master.lower()
+    assert spark.sparkContext.master == cfg["spark"]["master"]
 
-    spark.stop()
+
+# ============================================================
+# TEST: PYTHON INTERPRETER CONFIGURATION
+# ============================================================
+
+def test_python_interpreter_configuration(
+    spark: SparkSession,
+) -> None:
+
+    spark_conf = spark.sparkContext.getConf()
+
+    python_driver = spark_conf.get(
+        "spark.pyspark.driver.python",
+        None,
+    )
+
+    python_worker = spark_conf.get(
+        "spark.pyspark.python",
+        None,
+    )
+
+    # These settings may be absent when Spark uses the active
+    # virtual environment automatically. If they are configured,
+    # confirm that they contain a Python executable.
+    if python_driver is not None:
+        assert "python" in python_driver.lower()
+
+    if python_worker is not None:
+        assert "python" in python_worker.lower()
 
 
 # ============================================================
 # TEST: CREATE DATAFRAME
 # ============================================================
 
-def test_create_dataframe():
-
-    spark = get_spark()
+def test_create_dataframe(
+    spark: SparkSession,
+) -> None:
 
     df = spark.createDataFrame(
-
         [
             (1, "Alice"),
             (2, "Bob"),
-            (3, "Charlie")
+            (3, "Charlie"),
         ],
-
-        ["id", "name"]
-
+        ["id", "name"],
     )
 
     assert df.count() == 3
-
-    spark.stop()
 
 
 # ============================================================
 # TEST: DATAFRAME COLUMNS
 # ============================================================
 
-def test_dataframe_columns():
-
-    spark = get_spark()
+def test_dataframe_columns(
+    spark: SparkSession,
+) -> None:
 
     df = spark.createDataFrame(
-
         [
-            (1, "Alice")
+            (1, "Alice"),
         ],
-
-        ["id", "name"]
-
+        ["id", "name"],
     )
 
     assert df.columns == ["id", "name"]
-
-    spark.stop()
 
 
 # ============================================================
 # TEST: SPARK LOG LEVEL
 # ============================================================
 
-def test_spark_log_level():
+def test_spark_log_level(
+    spark: SparkSession,
+) -> None:
 
-    spark = get_spark()
+    # Spark does not expose a dependable public Python method
+    # for retrieving the current log level.
+    #
+    # This test verifies that the Spark configuration exists
+    # and that setting the log level completes successfully.
+    spark.sparkContext.setLogLevel("WARN")
 
     assert spark.sparkContext.getConf() is not None
 
-    spark.stop()
 
 # ============================================================
 # INTERVIEW QUESTION & ANSWER

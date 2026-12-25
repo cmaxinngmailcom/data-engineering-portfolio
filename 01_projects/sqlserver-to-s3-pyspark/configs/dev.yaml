@@ -4,9 +4,11 @@
 # Development configuration for the SQL Server to Amazon S3
 # PySpark ETL pipeline.
 #
-# This file contains all environment-specific settings.
-# No application code should contain hard-coded values.
+# This file contains environment-specific settings.
+# Application code should not contain hard-coded environment
+# values or credentials.
 # ==========================================================
+
 
 # ----------------------------------------------------------
 # Project Information
@@ -17,7 +19,7 @@ project:
   name: "SQLServer_to_S3_PySpark"
 
   # Current execution environment.
-  # Future values:
+  # Future supported values may include:
   #   dev
   #   test
   #   qa
@@ -30,13 +32,41 @@ project:
 # ----------------------------------------------------------
 spark:
 
-  # Name displayed in the Spark UI.
+  # Name displayed in the Spark UI and Spark logs.
   app_name: "SQLServer to S3 PySpark Pipeline"
 
   # Run Spark locally using all available CPU cores.
   master: "local[*]"
 
+  # Microsoft SQL Server JDBC driver used by Spark.
   jdbc_driver: "jars/mssql-jdbc-13.4.0.jre11.jar"
+
+  # Hadoop S3A connector package.
+  #
+  # This version must match the Hadoop runtime bundled with
+  # the installed PySpark version.
+  #
+  # Detected Hadoop runtime version:
+  #   3.4.2
+  hadoop_aws_package: "org.apache.hadoop:hadoop-aws:3.4.2"
+
+
+# ----------------------------------------------------------
+# AWS Configuration
+# ----------------------------------------------------------
+aws:
+
+  # Named AWS CLI profile used during local development.
+  #
+  # The profile was created using:
+  # aws configure --profile data-engineering
+  profile: "data-engineering"
+
+  # AWS region where the S3 bucket is located.
+  region: "us-east-1"
+
+  # S3 bucket name without the s3:// or s3a:// prefix.
+  bucket_name: "cmaxinn-datalake"
 
 
 # ----------------------------------------------------------
@@ -44,53 +74,61 @@ spark:
 # ----------------------------------------------------------
 sqlserver:
 
-  # SQL Server instance name or hostname.
+  # SQL Server hostname.
+  #
+  # Spark currently runs on the same Windows computer as
+  # SQL Server, so localhost is valid for local execution.
   server: "localhost"
 
-  # SQL Server port.
+  # Default SQL Server TCP port.
   port: 1433
 
   # Source database.
   database: "AdventureWorksDW2014"
 
-  # Source table.
+  # Source table containing approximately 10 million rows.
   table: "dbo.Athletes_Big"
 
   # SQL Server login.
   user: "sa"
 
-  # Environment variable containing the SQL Server password.
+  # Name of the environment variable containing the
+  # SQL Server password.
   #
-  # Example (PowerShell):
-  #
+  # PowerShell example:
   # $env:SQLSERVER_PASSWORD = "YourPassword"
   #
+  # Do not store the actual password in this YAML file.
   password_env_var: "SQLSERVER_PASSWORD"
 
-  # Microsoft JDBC Driver class.
+  # Microsoft SQL Server JDBC driver class.
   driver: "com.microsoft.sqlserver.jdbc.SQLServerDriver"
+
 
   # --------------------------------------------------------
   # Spark JDBC Parallel Read Configuration
   # --------------------------------------------------------
 
-  # Numeric column used for parallel extraction.
+  # Numeric, indexed, and sequential column used by Spark
+  # to divide the SQL Server table into parallel ranges.
   partition_column: "athlete_sk"
 
-  # Lowest partition value.
+  # Lowest expected value of athlete_sk.
   lower_bound: 1
 
-  # Highest partition value.
+  # Highest expected value of athlete_sk.
   #
-  # Update this value if additional rows are added.
+  # Update this value if the source table receives more rows.
   upper_bound: 10153780
 
-  # Number of Spark partitions.
+  # Number of parallel JDBC read partitions.
   #
-  # Increase or decrease depending on CPU cores.
+  # Eight is a reasonable initial value for local testing.
+  # It should later be validated through benchmarking.
   num_partitions: 8
 
-  # Number of rows fetched from SQL Server per round trip.
+  # Number of rows fetched from SQL Server during each JDBC
+  # network round trip.
   fetch_size: 10000
 
 
@@ -99,5 +137,22 @@ sqlserver:
 # ----------------------------------------------------------
 output:
 
-  # Local directory used during development.
+  # Active output destination.
+  #
+  # Supported values:
+  #   local
+  #   s3
+  target: "s3"
+
+  # Local Parquet destination used for development and tests.
   local_parquet_path: "output/parquet/athletes_big"
+
+  # Amazon S3 destination used by Spark.
+  #
+  # Spark uses the Hadoop S3A connector, so the path must
+  # begin with s3a:// rather than s3://.
+  # Phase 1 - Original non-partitioned dataset
+  # s3_parquet_path: "s3a://cmaxinn-datalake/sqlserver-to-s3-pyspark/processed/athletes/"
+
+  # Phase 2 - Daily partitioned dataset
+  s3_parquet_path: "s3a://cmaxinn-datalake/sqlserver-to-s3-pyspark/processed/athletes_partitioned/"
