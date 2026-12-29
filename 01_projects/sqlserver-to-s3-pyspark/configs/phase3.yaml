@@ -1,0 +1,7 @@
+# Load separately with load_config("configs/phase3.yaml").
+watermark:
+  pipeline_name: sqlserver_to_s3_athletes
+  source_table: dbo.Athletes_Big
+  key: sqlserver-to-s3-pyspark/control/watermarks/athletes_watermark.json
+  start_date: "2024-01-01"
+  end_date: "2024-03-10"
