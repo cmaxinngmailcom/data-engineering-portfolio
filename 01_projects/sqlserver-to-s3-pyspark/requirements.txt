@@ -1,0 +1,4 @@
+# PySpark pipeline and tests. See requirements-watermark.txt for AWS, YAML and pytest.
+-r requirements-watermark.txt
+pyspark==4.1.2
+py4j==0.10.9.9
